@@ -645,7 +645,7 @@ function toggleVolume() {
     panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
 }
 
-requestAnimationFrame(gameLoop);
+// Start game loop after maze is initialized (see bottom).
 
 // ==================== MAZE GENERATOR ====================
 class MazeGenerator {
@@ -804,7 +804,8 @@ class Raycaster {
             const dist = this._castRay(localX, localY, rayAngle, grid);
             const correctedDist = dist * Math.cos(rayAngle - playerAngle);
 
-            const wallHeight = Math.min(height * 2, (height / correctedDist) * CELL_SIZE * 0.8);
+            const safeDist = Math.max(1, correctedDist);
+            const wallHeight = Math.min(height * 0.95, (height / safeDist) * (CELL_SIZE * 0.35));
             const wallTop = halfHeight - wallHeight / 2;
 
             // 根据距离计算颜色明暗
@@ -848,6 +849,22 @@ const testGrid = maze.generateChunk(0, 0);
 console.log('Grid 32x32:', testGrid.length === 32 && testGrid[0].length === 32);
 console.log('Has paths:', testGrid.some(row => row.includes(0)));
 console.log('Has walls:', testGrid.some(row => row.includes(1)));
+
+function placePlayerInWalkableCell(chunkX, chunkY) {
+    const grid = maze.generateChunk(chunkX, chunkY);
+    for (let y = 1; y < MAZE_SIZE - 1; y++) {
+        for (let x = 1; x < MAZE_SIZE - 1; x++) {
+            if (grid[y][x] === 0) {
+                player.x = (chunkX * MAZE_SIZE + x) * CELL_SIZE + CELL_SIZE / 2;
+                player.y = (chunkY * MAZE_SIZE + y) * CELL_SIZE + CELL_SIZE / 2;
+                return;
+            }
+        }
+    }
+}
+
+placePlayerInWalkableCell(0, 0);
+requestAnimationFrame(gameLoop);
 </script>
 </body>
 </html>
